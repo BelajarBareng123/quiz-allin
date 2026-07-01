@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Ujian JLPT - Pro Version</title>
+    <style>
+        :root {
+            --bg-main: linear-gradient(135deg, #150996, #090979, #00D4FF);
+            --bg-n5: linear-gradient(135deg, #22C1C3, #FDBB2D);
+            --bg-n4: linear-gradient(135deg, #3F5EFB, #F24773, #FC466B);
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            box-sizing: border-box; 
+            min-height: 100vh;
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            transition: background 0.8s ease-in-out;
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        body.theme-main { background: var(--bg-main); }
+        body.theme-n5 { background: var(--bg-n5); }
+        body.theme-n4 { background: var(--bg-n4); }
+
+        /* GLASSMORPHISM CARD */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 24px;
+            padding: 30px 25px; 
+            width: 100%; 
+            max-width: 500px; 
+            text-align: center; 
+            color: #ffffff;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        /* ANIMASI */
+        @keyframes floatAnimation {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating { animation: floatAnimation 4s ease-in-out infinite; }
+
+        @keyframes slideUp {
+            0% { transform: translateY(40px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes scaleInPress {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.92); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* LAYOUT PIRAMIDA MENU UTAMA */
+        .pyramid-menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .menu-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            padding: 20px;
+            font-size: 24px;
+            font-weight: 800;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            opacity: 0; 
+            animation: slideUp 500ms ease-out forwards;
+        }
+        .menu-btn:active { animation: scaleInPress 300ms ease-out forwards; }
+        
+        /* Ukuran Piramida Berundak */
+        .btn-n1 { width: 40%; animation-delay: 800ms; }
+        .btn-n2 { width: 55%; animation-delay: 600ms; }
+        .btn-n3 { width: 70%; animation-delay: 400ms; }
+        .btn-n4 { width: 85%; animation-delay: 200ms; }
+        .btn-n5 { width: 100%; animation-delay: 0ms; }
+
+        .sub-menu-btn { width: 100%; font-size: 18px; opacity: 1; animation: none; margin-bottom: 10px; }
+
+        /* KOTAK PAKET & BAB (GRID) */
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .grid-container.bab-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .packet-btn, .bab-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .packet-btn:hover, .bab-btn:hover { background: rgba(255, 255, 255, 0.4); }
+        .bab-btn { padding: 10px 5px; font-size: 14px; }
+
+        /* NOTIFIKASI UPDATE */
+        .notif-icon {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            background: red;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+        .notif-icon:active { animation: scaleInPress 200ms forwards; }
+        
+        .notif-box {
+            position: absolute;
+            top: 30px;
+            right: 0;
+            background: rgba(255,255,255,0.95);
+            color: #333;
+            padding: 15px;
+            border-radius: 15px;
+            width: 250px;
+            text-align: left;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 99;
+            font-size: 14px;
+        }
+        .notif-box.active { display: block; animation: slideUp 300ms ease; }
+
+        /* TOMBOL HOME GLOBAL */
+        .home-btn-global {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.3);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+        }
+
+        /* Navigasi Penjelasan Bunpou */
+        .bunpou-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+        .arrow-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            visibility: hidden;
+        }
+        .arrow-btn.visible { visibility: visible; }
+        
+        .bottom-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .bottom-actions button {
+            flex: 1;
+            padding: 10px;
+            font-size: 12px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid white;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .bottom-actions button:hover { background: rgba(255,255,255,0.4); }
+
+        /* QUIZ UI */
+        h2, h3 { margin-top: 0; letter-spacing: 0.5px; text-shadow: 1px 1px 3px rgba(0,0,0,0.3); }
+        .timer-container {
+            background: rgba(0, 0, 0, 0.3); padding: 6px 16px; border-radius: 20px;
+            font-weight: bold; font-size: 16px; display: inline-flex;
+            align-items: center; gap: 5px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.2);
+        }
+        .score-badge { 
+            display: flex; justify-content: center; margin: 10px 0 20px 0; 
+            font-weight: 600; font-size: 14px; background: rgba(0, 0, 0, 0.2); 
+            padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+        }
+        .char-display { 
+            font-size: 32px; font-weight: bold; margin: 15px 0 20px 0; color: #333; 
+            background: rgba(255, 255, 255, 0.9); padding: 25px 15px; border-radius: 18px; 
+            display: flex; justify-content: center; align-items: center;
+            transition: all 0.2s ease;
+        }
+        ruby { display: inline-flex; flex-direction: column-reverse; align-items: center; }
+        rt { font-size: 14px; color: #150996; margin-bottom: 4px; }
+        
+        .options-container { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.9); color: #333; border: none;
+            padding: 14px; border-radius: 12px; font-weight: bold; cursor: pointer;
+            font-size: 14px;
+        }
+        .option-btn.correct { background: #4caf50; color: white; }
+        .option-btn.wrong { background: #f44336; color: white; }
+        .option-btn:disabled { opacity: 0.9; cursor: not-allowed; }
+
+        .input-group input {
+            width: 100%; padding: 14px; border-radius: 12px; border: none; outline: none; box-sizing: border-box; font-family: inherit;
+        }
+        .action-btn { 
+            background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid white; 
+            padding: 14px; font-weight: bold; border-radius: 12px; cursor: pointer; width: 100%; margin-top: 10px;
+        }
+        .screen { display: none; }
+        .screen.active { display: block; animation: slideUp 0.4s ease; }
+    </style>
+</head>
+<body class="theme-main" id="app-body">
+
+<button class="home-btn-global" id="home-btn"></button>
+
+<div class="glass-card floating" id="main-container">
+
+    <div class="notif-icon" id="notif-icon" onclick="toggleNotif()">!</div>
+    <div class="notif-box" id="notif-box">
+        <strong>Papan Pengumuman:</strong><br>
+        <small>Update Hari Ini:</small>
+        <ul style="padding-left: 20px; margin-top: 5px;">
+            <li>Mengganti Kuis Huruf N4 menjadi Kuis Membaca (Dokkai).</li>
+            <li>Struktur data dirapikan untuk pengisian manual.</li>
+            <li>Tombol kembali disesuaikan di sudut kiri atas.</li>
+            <li>Kuis Bunpou sekarang dipisah per halaman penjelasan.</li>
+            <li>Menambahkan Membaca N5 dan Fitur Auto-Enter Bunpou.</li>
+        </ul>
+    </div>
+
+    <div id="screen-main" class="screen active">
+        <h2>Pilih Level JLPT</h2>
+        <div class="pyramid-menu">
+            <button class="menu-btn btn-n1" style="cursor:not-allowed; opacity:0.5;">N1</button>
+            <button class="menu-btn btn-n2" style="cursor:not-allowed; opacity:0.5;">N2</button>
+            <button class="menu-btn btn-n3" style="cursor:not-allowed; opacity:0.5;">N3</button>
+            <button class="menu-btn btn-n4" onclick="navigateTo('n4', this)">N4</button>
+            <button class="menu-btn btn-n5" onclick="navigateTo('n5', this)">N5</button>
+        </div>
+    </div>
+
+    <div id="screen-category" class="screen">
+        <h2 id="category-title">Menu</h2>
+        <p>Pilih jenis materi yang ingin dipelajari:</p>
+        <button class="menu-btn sub-menu-btn" id="btn-main-category">📝 Huruf</button>
+        <button class="menu-btn sub-menu-btn" id="btn-membaca-n5" onclick="openPacketMenu('membaca')" style="display:none;">📖 Membaca</button>
+        <button class="menu-btn sub-menu-btn" onclick="openPacketMenu('kotoba')">📚 Kotoba</button>
+        <button class="menu-btn sub-menu-btn" onclick="openPacketMenu('kanji')">🈴 Kanji</button>
+        <button class="menu-btn sub-menu-btn" onclick="openChapterMenu('bunpou')">🗣️ Bunpou</button>
+    </div>
+
+    <div id="screen-packet" class="screen">
+        <h3 id="packet-title">Pilih Paket</h3>
+        <p>Soal dibagi menjadi beberapa paket.</p>
+        <div class="grid-container" id="packet-container"></div>
+    </div>
+
+    <div id="screen-chapter" class="screen">
+        <h3 id="chapter-title">Pilih Bab Bunpou</h3>
+        <div class="grid-container bab-grid" id="chapter-container"></div>
+    </div>
+
+    <div id="screen-explanation" class="screen">
+        <h3 id="exp-title">Penjelasan Bab</h3>
+        <div class="bunpou-nav">
+            <button class="arrow-btn" id="btn-prev-rule" onclick="navRule(-1)">◀</button>
+            <span id="exp-indicator" style="font-size:12px; font-weight:bold;">1/2</span>
+            <button class="arrow-btn" id="btn-next-rule" onclick="navRule(1)">▶</button>
+        </div>
+        
+        <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 12px; text-align: left; font-size: 15px; min-height: 120px; margin-top: 10px; white-space: pre-wrap;" id="exp-content"></div>
+
+        <div class="bottom-actions">
+            <button onclick="switchScreen('screen-chapter')">Menu BAB</button>
+            <button onclick="startQuizBunpou()" style="background: rgba(76, 175, 80, 0.5);">Mulai Quiz</button>
+            <button id="btn-next-bab" onclick="nextBabExp()">BAB Selanjutnya</button>
+        </div>
+    </div>
+
+    <div id="screen-quiz-mcq" class="screen">
+        <h3 id="mcq-title">Kuis</h3>
+        <div class="timer-container">⏱️ <span id="mcq-timer">30:00</span></div>
+        <div class="score-badge">Soal: <span id="mcq-soal-ke">1</span> / <span id="mcq-total-soal">0</span></div>
+        <div class="char-display" id="mcq-display-word">-</div>
+        <div class="options-container" id="mcq-options-box"></div>
+        <div style="font-weight:bold; margin-top:10px; height:24px;" id="mcq-feedback-text"></div>
+        <button class="action-btn" style="margin-top:20px; background:rgba(255,0,0,0.3);" onclick="abortQuiz()">Batal / Keluar Kuis</button>
+    </div>
+
+    <div id="screen-quiz-bunpou" class="screen">
+        <h3>Kuis Bunpou</h3>
+        <div class="score-badge">Soal: <span id="bunpou-soal-ke">1</span> / <span id="bunpou-total-soal">0</span></div>
+        <div class="char-display" style="font-size: 20px; padding: 15px;" id="bunpou-soal-text">-</div>
+        <div class="input-group">
+            <input type="text" id="bunpou-answer-input" placeholder="Ketik jawaban (Jepang/Romaji)..." autocomplete="off">
+        </div>
+        <button class="action-btn" id="bunpou-submit-btn" onclick="checkBunpouAnswer()">Kirim Jawaban</button>
+        <div style="font-weight:bold; margin-top:10px; height:40px;" id="bunpou-feedback-text"></div>
+        <button class="action-btn" style="margin-top:15px; font-size:12px; background:rgba(255,0,0,0.3);" onclick="abortBunpou()">Batal / Kembali ke Penjelasan</button>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <h2 id="result-status">SELESAI</h2>
+        <div style="font-size: 64px; font-weight: 900; margin: 10px 0;" id="result-score">0</div>
+        <p>Total Poin yang didapat</p>
+        <div class="bottom-actions" id="result-actions" style="flex-direction: column;"></div>
+    </div>
+
+</div>
+
+<script>
+    // ======================================================= //
+    // =============== PENGATURAN WAKTU KUIS ================= //
+    // ======================================================= //
+    const PENGATURAN = {
+        waktu_mcq: 1500, // Detik (1800 detik = 30 Menit)
+        waktu_bunpou: 800,
+    };
+
+    // ======================================================= //
+    // ==================== DATA SOAL ======================== //
+    // ======================================================= //
+    const db = { n5: { huruf: [], kotoba: [], kanji: [], bunpou: [], membaca: [] }, n4: { membaca: [], kotoba: [], kanji: [], bunpou: [] } };
+
+    // --- KELOMPOK DATA HURUF N5 ---
+    db.n5.huruf = [
+        { soal: "あ", jawaban: "a", pengecoh: ["i", "u", "e"] },
+        { soal: "い", jawaban: "i", pengecoh: ["a", "u", "o"] },
+        { soal: "う", jawaban: "u", pengecoh: ["o", "a", "e"] },
+        { soal: "え", jawaban: "e", pengecoh: ["i", "a", "u"] },
+        { soal: "お", jawaban: "o", pengecoh: ["u", "a", "e"] },
+        { soal: "か", jawaban: "ka", pengecoh: ["ki", "ku", "ko"] },
+        { soal: "き", jawaban: "ki", pengecoh: ["ka", "sa", "ta"] },
+        { soal: "く", jawaban: "ku", pengecoh: ["ke", "ko", "ki"] },
+        { soal: "け", jawaban: "ke", pengecoh: ["ko", "ka", "ku"] },
+        { soal: "こ", jawaban: "ko", pengecoh: ["ka", "ki", "ku"] },
+        { soal: "さ", jawaban: "sa", pengecoh: ["shi", "su", "se"] },
+        { soal: "し", jawaban: "shi", pengecoh: ["chi", "tsu", "hi"] },
+        { soal: "す", jawaban: "su", pengecoh: ["sa", "se", "so"] },
+        { soal: "せ", jawaban: "se", pengecoh: ["sa", "su", "so"] },
+        { soal: "そ", jawaban: "so", pengecoh: ["sa", "shi", "su"] },
+        { soal: "た", jawaban: "ta", pengecoh: ["da", "na", "chi"] },
+        { soal: "ち", jawaban: "chi", pengecoh: ["shi", "tsu", "te"] },
+        { soal: "つ", jawaban: "tsu", pengecoh: ["su", "chi", "to"] },
+        { soal: "て", jawaban: "te", pengecoh: ["ta", "to", "chi"] },
+        { soal: "と", jawaban: "to", pengecoh: ["ta", "tsu", "te"] },
+        { soal: "な", jawaban: "na", pengecoh: ["ni", "nu", "ne"] },
+        { soal: "に", jawaban: "ni", pengecoh: ["na", "nu", "no"] },
+        { soal: "ぬ", jawaban: "nu", pengecoh: ["na", "ni", "ne"] },
+        { soal: "ね", jawaban: "ne", pengecoh: ["na", "ni", "nu"] },
+        { soal: "の", jawaban: "no", pengecoh: ["na", "ni", "nu"] },
+        { soal: "は", jawaban: "ha", pengecoh: ["hi", "fu", "he"] },
+        { soal: "ひ", jawaban: "hi", pengecoh: ["ha", "fu", "ho"] },
+        { soal: "ふ", jawaban: "fu", pengecoh: ["ha", "hi", "he"] },
+        { soal: "へ", jawaban: "he", pengecoh: ["ha", "hi", "fu"] },
+        { soal: "ほ", jawaban: "ho", pengecoh: ["ha", "hi", "fu"] },
+        { soal: "ま", jawaban: "ma", pengecoh: ["mi", "mu", "me"] },
+        { soal: "み", jawaban: "mi", pengecoh: ["ma", "mu", "mo"] },
+        { soal: "む", jawaban: "mu", pengecoh: ["ma", "mi", "me"] },
+        { soal: "め", jawaban: "me", pengecoh: ["ma", "mi", "mu"] },
+        { soal: "も", jawaban: "mo", pengecoh: ["ma", "mi", "mu"] },
+        { soal: "や", jawaban: "ya", pengecoh: ["yu", "yo", "wa"] },
+        { soal: "ゆ", jawaban: "yu", pengecoh: ["ya", "yo", "wa"] },
+        { soal: "よ", jawaban: "yo", pengecoh: ["ya", "yu", "wa"] },
+        { soal: "ら", jawaban: "ra", pengecoh: ["ri", "ru", "re"] },
+        { soal: "り", jawaban: "ri", pengecoh: ["ra", "ru", "ro"] },
+        { soal: "る", jawaban: "ru", pengecoh: ["ra", "ri", "re"] },
+        { soal: "れ", jawaban: "re", pengecoh: ["ra", "ri", "ru"] },
+        { soal: "ろ", jawaban: "ro", pengecoh: ["ra", "ri", "ru"] },
+        { soal: "わ", jawaban: "wa", pengecoh: ["wo", "n", "ya"] },
+        { soal: "を", jawaban: "wo", pengecoh: ["wa", "n", "yo"] },
+        { soal: "ん", jawaban: "n", pengecoh: ["wa", "wo", "ma"] },
+        { soal: "ア", jawaban: "a", pengecoh: ["i", "u", "e"] },
+        { soal: "イ", jawaban: "i", pengecoh: ["to", "ha", "ma"] },
+        { soal: "ウ", jawaban: "u", pengecoh: ["wa", "fu", "ra"] },
+        { soal: "エ", jawaban: "e", pengecoh: ["i", "a", "o"] },
+        { soal: "オ", jawaban: "o", pengecoh: ["u", "a", "e"] },
+        { soal: "カ", jawaban: "ka", pengecoh: ["ki", "ku", "ke"] },
+        { soal: "キ", jawaban: "ki", pengecoh: ["ka", "sa", "ta"] },
+        { soal: "ク", jawaban: "ta", pengecoh: ["nu", "fu", "ku"] },
+        { soal: "ケ", jawaban: "ke", pengecoh: ["ku", "ta", "ha"] },
+        { soal: "コ", jawaban: "ko", pengecoh: ["yo", "yu", "ro"] },
+        { soal: "サ", jawaban: "sa", pengecoh: ["shi", "su", "se"] },
+        { soal: "シ", jawaban: "shi", pengecoh: ["tsu", "chi", "n"] },
+        { soal: "ス", jawaban: "su", pengecoh: ["sa", "se", "so"] },
+        { soal: "セ", jawaban: "se", pengecoh: ["sa", "su", "so"] },
+        { soal: "ソ", jawaban: "so", pengecoh: ["n", "shi", "su"] },
+        { soal: "タ", jawaban: "ta", pengecoh: ["da", "na", "chi"] },
+        { soal: "チ", jawaban: "chi", pengecoh: ["shi", "tsu", "te"] },
+        { soal: "ツ", jawaban: "tsu", pengecoh: ["shi", "so", "n"] },
+        { soal: "テ", jawaban: "te", pengecoh: ["ta", "to", "chi"] },
+        { soal: "ト", jawaban: "to", pengecoh: ["ta", "tsu", "te"] },
+        { soal: "ナ", jawaban: "na", pengecoh: ["ni", "nu", "ne"] },
+        { soal: "ニ", jawaban: "ni", pengecoh: ["ko", "nu", "no"] },
+        { soal: "ヌ", jawaban: "nu", pengecoh: ["na", "ni", "ne"] },
+        { soal: "ネ", jawaban: "ne", pengecoh: ["na", "ni", "nu"] },
+        { soal: "ノ", jawaban: "no", pengecoh: ["na", "ni", "nu"] },
+        { soal: "ハ", jawaban: "ha", pengecoh: ["hi", "fu", "he"] },
+        { soal: "ヒ", jawaban: "hi", pengecoh: ["ha", "fu", "ho"] },
+        { soal: "フ", jawaban: "fu", pengecoh: ["ha", "hi", "he"] },
+        { soal: "ヘ", jawaban: "he", pengecoh: ["ha", "hi", "fu"] },
+        { soal: "ホ", jawaban: "ho", pengecoh: ["ha", "hi", "fu"] },
+        { soal: "マ", jawaban: "ma", pengecoh: ["mi", "mu", "me"] },
+        { soal: "ミ", jawaban: "mi", pengecoh: ["ma", "mu", "mo"] },
+        { soal: "ム", jawaban: "mu", pengecoh: ["ma", "mi", "me"] },
+        { soal: "メ", jawaban: "me", pengecoh: ["ma", "mi", "mu"] },
+        { soal: "モ", jawaban: "mo", pengecoh: ["ma", "mi", "mu"] },
+        { soal: "ヤ", jawaban: "ya", pengecoh: ["yu", "yo", "wa"] },
+        { soal: "ユ", jawaban: "yu", pengecoh: ["ya", "yo", "wa"] },
+        { soal: "ヨ", jawaban: "yo", pengecoh: ["ya", "yu", "wa"] },
+        { soal: "ラ", jawaban: "ra", pengecoh: ["ri", "ru", "re"] },
+        { soal: "リ", jawaban: "ri", pengecoh: ["ra", "ru", "ro"] },
+        { soal: "ル", jawaban: "ru", pengecoh: ["ra", "ri", "re"] },
+        { soal: "レ", jawaban: "re", pengecoh: ["ra", "ri", "ru"] },
+        { soal: "ロ", jawaban: "ro", pengecoh: ["ra", "ri", "ru"] },
+        { soal: "ワ", jawaban: "wa", pengecoh: ["wo", "n", "ya"] },
+        { soal: "ヲ", jawaban: "wo", pengecoh: ["wa", "n", "yo"] },
+        { soal: "ン", jawaban: "n", pengecoh: ["so", "shi", "tsu"] }
+    ];
+
+    // --- KELOMPOK DATA MEMBACA (DOKKAI) N5 ---
+    db.n5.membaca = [
+        { soal: "わたしは まいにち ろくじに おきます。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Saya setiap hari bangun jam 6.", pengecoh: ["Saya setiap hari tidur jam 6.", "Besok saya bangun jam 6.", "Saya setiap hari makan jam 6."] },
+        { soal: "あした ぎんこうへ いきます。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Besok pergi ke bank.", pengecoh: ["Kemarin pergi ke bank.", "Besok pergi ke rumah sakit.", "Hari ini pergi ke kantor pos."] },
+        { soal: "きのう ほんを かいました。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Kemarin telah membeli buku.", pengecoh: ["Besok akan membeli buku.", "Kemarin telah membaca buku.", "Tadi telah menjual buku."] },
+        { soal: "つくえの うえに かばんが あります。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Di atas meja ada tas.", pengecoh: ["Di bawah meja ada tas.", "Di atas kursi ada tas.", "Di dalam meja ada tas."] },
+        { soal: "この りんごは おいしいです。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Apel ini enak.", pengecoh: ["Apel itu manis.", "Apel ini besar.", "Jeruk ini enak."] }
+    ];
+
+    // --- KELOMPOK DATA MEMBACA (DOKKAI) N4 ---
+    db.n4.membaca = [
+        { soal: "あそこに座っている人は、私の日本語の先生です。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Orang yang duduk di sana adalah guru bahasa Jepang saya.", pengecoh: ["Orang yang berdiri di sana adalah guru bahasa Jepang saya.", "Orang yang sedang membaca di sana adalah teman saya.", "Guru bahasa Jepang saya sedang duduk di dalam kelas."] },
+        { soal: "来週のテストのために、今週末 is 家で勉強します。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Untuk ujian minggu depan, akhir pekan ini saya akan belajar di rumah.", pengecoh: ["Karena minggu depan ada ujian, akhir pekan lalu saya belajar di rumah.", "Saya belajar di rumah bersama teman untuk persiapan ujian besok.", "Akhir pekan ini saya akan pergi ke rumah teman untuk belajar."] },
+        { soal: "お腹が痛いので、今日の午後から病院へ行きます。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Karena sakit perut, saya akan pergi ke rumah sakit mulai siang ini.", pengecoh: ["Karena sakit kepala, saya pergi ke rumah sakit kemarin sore.", "Saya ingin pergi ke rumah sakit siang ini menemani teman yang sakit perut.", "Perut saya sakit setelah pulang dari rumah sakit siang ini."] },
+        { soal: "この部屋は静かで広いですから、とても勉強しやすいです。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Kamar ini tenang dan luas, jadi sangat mudah untuk belajar.", pengecoh: ["Kamar ini sempit tapi tenang, sehingga cocok untuk belajar.", "Sangat sulit belajar di kamar ini karena tidak tenang dan terlalu luas.", "Saya suka belajar di kamar yang luas meskipun agak bising."] },
+        { soal: "毎朝、コーヒーを飲みながら新聞を読んでいます。<br><span style='font-size:14px;color:#666;'>(Arti kalimat di atas?)</span>", jawaban: "Setiap pagi, saya membaca koran sambil minum kopi.", pengecoh: ["Setiap pagi, saya minum kopi setelah membaca koran.", "Saya membaca koran di pagi hari lalu pergi minum kopi.", "Setiap malam, saya minum kopi sambil membaca buku."] }
+    ];
+
+    // --- KELOMPOK DATA KOTOBA & KANJI N5 ---
+    const rawN5 = [
+        ["あさ", "朝", "Asa", "Pagi"],
+        ["あした", "明日", "Ashita", "Besok"],
+        ["あni", "兄", "Ani", "Kakak Laki-laki"],
+        ["あね", "姉", "Ane", "Kakak Perempuan"],
+        ["いえ", "家", "Ie", "Rumah"],
+        ["いしゃ", "医者", "Isha", "Dokter"],
+        ["いす", "椅子", "Isu", "Kursi"],
+        ["いぬ", "犬", "Inu", "Anjing"],
+        ["いま", "今", "Ima", "Sekarang"],
+        ["いもうと", "妹", "Imouto", "Adik Perempuan"],
+        ["うmi", "海", "Umi", "Laut"],
+        ["おかね", "お金", "Okane", "Uang"],
+        ["おちゃ", "お茶", "Ocha", "Teh"],
+        ["おとこ", "男", "Otoko", "Laki-laki"],
+        ["おんな", "女", "Onna", "Perempuan"],
+        ["かいしゃ", "会社", "Kaisha", "Perusahaan"],
+        ["かさ", "傘", "Kasa", "Payung"],
+        ["かばん", "鞄", "Kaban", "Tas"],
+        ["かみ", "紙", "Kami", "Kertas"],
+        ["かわ", "川", "Kawa", "Sungai"],
+        ["き", "木", "Ki", "Pohon / Kayu"],
+        ["くるま", "車", "Kuruma", "Mobil / Kendaraan"],
+        ["くつ", "靴", "Kutsu", "Sepatu"],
+        ["くに", "国", "Kuni", "Negara"],
+        ["けさ", "今朝", "Kesa", "Pagi ini"],
+        ["ここ", "此処", "Koko", "Di sini"],
+        ["ごご", "午後", "Gogo", "PM (Sore/Malam)"],
+        ["ごぜん", "午前", "Gozen", "AM (Pagi)"],
+        ["ことし", "今年", "Kotoshi", "Tahun ini"],
+        ["こども", "子供", "Kodomo", "Anak-anak"],
+        ["ごはん", "ご飯", "Gohan", "Nasi / Makanan"],
+        ["ざっし", "雑誌", "Zasshi", "Majalah"],
+        ["しごと", "仕事", "Shigoto", "Pekerjaan"],
+        ["しゃしん", "写真", "Shashin", "Foto"],
+        ["そら", "空", "Sora", "Langit"],
+        ["だいがく", "大学", "Daigaku", "Universitas"],
+        ["たてもの", "建物", "Tatemono", "Bangunan"],
+        ["たまご", "卵", "Tamago", "Telur"],
+        ["ちち", "父", "Chichi", "Ayah"],
+        ["つくえ", "机", "Tsukue", "Meja"],
+        ["て", "手", "Te", "Tangan"],
+        ["てがみ", "手紙", "Tegami", "Surat"],
+        ["てんき", "天気", "Tenki", "Cuaca"],
+        ["ともだち", "友達", "Tomodachi", "Teman"],
+        ["なまえ", "名前", "Namae", "Nama"],
+        ["にく", "肉", "Niku", "Daging"],
+        ["にわ", "庭", "Niwa", "Halaman"],
+        ["ねこ", "猫", "Neko", "Kucing"],
+        ["はは", "母", "Haha", "Ibu"],
+        ["ひと", "人", "Hito", "Orang"],
+        ["びょういん", "病院", "Byouin", "Rumah Sakit"],
+        ["ふく", "服", "Fuku", "Pakaian"],
+        ["本", "本", "Hon", "Buku"],
+        ["machi", "町", "Machi", "Kota"],
+        ["みず", "水", "Mizu", "Air"],
+        ["みせ", "店", "Mise", "Toko"],
+        ["みち", "道", "Michi", "Jalan"],
+        ["やま", "山", "Yama", "Gunung"],
+        ["ゆうがた", "夕方", "Yuugata", "Sore hari"],
+        ["らいげつ", "来月", "Raigetsu", "Bulan depan"],
+        ["らいねん", "来年", "Rainen", "Tahun depan"],
+        ["らいしゅう", "来週", "Raishuu", "Minggu depan"],
+        ["りゅうがくせい", "留学生", "Ryuugakusei", "Siswa Asing"],
+        ["わたし", "私", "Watashi", "Saya"],
+        ["あう", "会う", "Au", "Bertemu"],
+        ["あく", "開く", "Aku", "Terbuka"],
+        ["あける", "開ける", "Akeru", "Membuka"],
+        ["あげる", "上げる", "Ageru", "Memberi / Menaikkan"],
+        ["あsoぶ", "遊ぶ", "Asobu", "Bermain"],
+        ["あびる", "浴びる", "Abiru", "Mandi"],
+        ["あらう", "洗う", "Arau", "Mencuci"],
+        ["ある", "有る", "Aru", "Ada (Benda mati)"],
+        ["あるく", "歩く", "Aruku", "Berjalan"],
+        ["いう", "言う", "Iu", "Berkata"],
+        ["いく", "行く", "Iku", "Pergi"],
+        ["いる", "居る", "Iru", "Ada (Makhluk hidup)"],
+        ["いれる", "入れる", "Ireru", "Memasukkan"],
+        ["うたう", "歌う", "Utau", "Menyanyi"],
+        ["うまれる", "生まれる", "Umareru", "Lahir"],
+        ["うる", "売る", "Uru", "Menjual"],
+        ["おきる", "起きる", "Okiru", "Bangun"],
+        ["おく", "置く", "Oku", "Meletakkan"],
+        ["おくる", "送る", "Okuru", "Mengirim"],
+        ["おしえる", "教える", "Oshieru", "Mengajar"],
+        ["おす", "押す", "Osu", "Menekan"],
+        ["おぼえる", "覚える", "Oboeru", "Mengingat / Menghafal"],
+        ["およぐ", "泳ぐ", "Oyogu", "Berenang"],
+        ["おりる", "降りる", "Oriru", "Turun"],
+        ["おわる", "終わる", "Owaru", "Selesai"],
+        ["かう", "買う", "Kau", "Membeli"],
+        ["かえす", "返す", "Kaesu", "Mengembalikan"],
+        ["かえる", "帰る", "Kaeru", "Pulang"],
+        ["かかる", "掛かる", "Kakaru", "Memakan (Waktu/Biaya)"],
+        ["かく", "書く", "Kaku", "Menulis"],
+        ["かける", "掛ける", "Kakeru", "Memakai (Kacamata) / Menelepon"],
+        ["かす", "貸す", "Kasu", "Meminjamkan"],
+        ["かぶる", "被る", "Kaburu", "Memakai (Di kepala/Topi)"],
+        ["かりる", "借りる", "Kariru", "Meminjam"],
+        ["きえいる", "消える", "Kieru", "Menghilang / Padam"],
+        ["きく", "聞く", "Kiku", "Mendengar / Bertanya"],
+        ["きる", "切る", "Kiru", "Memotong"],
+        ["きる", "着る", "Kiru", "Memakai (Pakaian)"],
+        ["くる", "来る", "Kuru", "Datang"],
+        ["けす", "消す", "Kesu", "Menghapus / Mematikan"],
+        ["こたえる", "答える", "Kotaeru", "Menjawab"],
+        ["しまる", "閉まる", "Shimaru", "Tertutup"],
+        ["しめる", "閉める", "Shimeru", "Menutup"],
+        ["しる", "知る", "Shiru", "Mengetahui"],
+        ["すう", "吸う", "Suu", "Mengisap (Rokok)"],
+        ["すむ", "住む", "Sumu", "Tinggal"],
+        ["する", "-", "Suru", "Melakukan"],
+        ["すわる", "座る", "Suwaru", "Duduk"],
+        ["だす", "出す", "Dasu", "Mengeluarkan"],
+        ["たつ", "立つ", "Tatsu", "Berdiri"],
+        ["たのむ", "頼む", "Tanomu", "Meminta tolong"],
+        ["たべる", "食べる", "Taberu", "Makan"],
+        ["ちがう", "違う", "Chigau", "Berbeda / Salah"],
+        ["つかう", "使う", "Tsukau", "Menggunakan"],
+        ["つかれる", "疲れる", "Tsukareru", "Lelah"],
+        ["つく", "着く", "Tsuku", "Tiba"],
+        ["つくる", "作る", "Tsukuru", "Membuat"],
+        ["つける", "点ける", "Tsukeru", "Menyalakan"],
+        ["つとめる", "勤める", "Tsutomeru", "Bekerja (di instansi)"],
+        ["deかける", "出かける", "Dekakeru", "Pergi keluar"],
+        ["できる", "出来る", "Dekiru", "Bisa / Selesai"],
+        ["deる", "出る", "Deru", "Keluar"],
+        ["とぶ", "飛ぶ", "Tobu", "Terbang"],
+        ["とまる", "止まる", "Tomaru", "Berhenti"],
+        ["とる", "取る", "Toru", "Mengambil"],
+        ["なく", "泣く", "Naku", "Menangis"],
+        ["ならぶ", "並ぶ", "Narabu", "Berbaris"],
+        ["なる", "成る", "Naru", "Menjadi"],
+        ["ぬぐ", "脱ぐ", "Nugu", "Melepas (Pakaian)"],
+        ["ねる", "寝る", "Neru", "Tidur"],
+        ["のぼる", "登る", "Noboru", "Mendaki"],
+        ["のむ", "飲む", "Nomu", "Minum"],
+        ["のる", "乗る", "Noru", "Naik (Kendaraan)"],
+        ["はいる", "入る", "Hairu", "Masuk"],
+        ["はく", "履く", "Haku", "Memakai (Sepatu/Celana)"],
+        ["はじまる", "始まる", "Hajimaru", "Mulai"],
+        ["はしる", "走る", "Hashiru", "Berlari"],
+        ["はたらく", "働く", "Hataraku", "Bekerja"],
+        ["はなす", "話す", "Hanasu", "Berbicara"],
+        ["はる", "張る", "Haru", "Menempelkan"],
+        ["ひく", "引く", "Hiku", "Menarik"],
+        ["ふる", "降る", "Furu", "Turun (Hujan/Salju)"],
+        ["まがる", "曲がる", "Magaru", "Belok"],
+        ["matsu", "待つ", "Matsu", "Menunggu"],
+        ["みがく", "磨く", "Migaku", "Menggosok"],
+        ["みせる", "見せる", "Miseru", "Memperlihatkan"],
+        ["みる", "見る", "Miru", "Melihat"],
+        ["motsu", "持つ", "Motsu", "Membawa / Memiliki"],
+        ["やすむ", "休む", "Yasumu", "Istirahat / Libur"],
+        ["やる", "-", "Yaru", "Melakukan / Memberi (ke bawahan)"],
+        ["よぶ", "呼ぶ", "Yobu", "Memanggil"],
+        ["よむ", "読む", "Yomu", "Membaca"],
+        ["わかる", "分かる", "Wakaru", "Mengerti"],
+        ["わすれる", "忘れる", "Wasureru", "Lupa"],
+        ["わたる", "渡る", "Wataru", "Menyeberang"],
+        ["あおい", "青い", "Aoi", "Biru"],
+        ["あかい", "赤い", "Akai", "Merah"],
+        ["あかるい", "明るい", "Akarui", "Terang / Ceria"],
+        ["あたたかい", "温かい", "Atatakai", "Hangat"],
+        ["あたらしい", "新しい", "Atarashii", "Baru"],
+        ["あつい", "暑い", "Atsui", "Panas"],
+        ["あぶない", "危ない", "Abunai", "Bahaya"],
+        ["あmai", "甘い", "Amai", "Manis"],
+        ["いい / よい", "良い", "Ii / Yoi", "Bagus / Baik"],
+        ["いそがしい", "忙しい", "Isogashii", "Sibuk"],
+        ["いたい", "痛い", "Itai", "Sakit (fisik)"],
+        ["うすい", "薄い", "Usui", "Tipis"],
+        ["おいしい", "美味しい", "Oishii", "Enak"],
+        ["おおきい", "大きい", "Ookii", "Besar"],
+        ["おそい", "遅い", "Osoi", "Lambat / Terlambat"],
+        ["おmoい", "重い", "Omoi", "Berat"],
+        ["おもしろい", "面白い", "Omoshiroi", "Menarik / Lucu"],
+        ["からい", "辛い", "Karai", "Pedas"],
+        ["かるい", "軽い", "Karui", "Ringan"],
+        ["かわいい", "可愛い", "Kawaii", "Imut / Manis"],
+        ["きいろい", "黄色い", "Kiiroi", "Kuning"],
+        ["きたない", "汚い", "Kitanai", "Kotor"],
+        ["くらい", "暗い", "Kurai", "Gelap"],
+        ["くろい", "黒い", "Kuroi", "Hitam"],
+        ["さむい", "寒い", "Samui", "Dingin (Cuaca)"],
+        ["しろい", "白い", "Shiroi", "Putih"],
+        ["すずしい", "涼しい", "Suzushii", "Sejuk"],
+        ["せまい", "狭い", "Semai", "Sempit"],
+        ["たかい", "高い", "Takai", "Tinggi / Mahal"],
+        ["たのしい", "楽しい", "Tanoshii", "Menyenangkan"],
+        ["ちいさい", "小さい", "Chiisai", "Kecil"],
+        ["ちかい", "近い", "Chikai", "Dekat"],
+        ["つまらない", "詰まらない", "Tsumaranai", "Membosankan"],
+        ["つめたい", "冷たい", "Tsumetai", "Dingin (Benda/Sifat)"],
+        ["とおい", "遠い", "Tooi", "Jauh"],
+        ["ながい", "長い", "Nagai", "Panjang"],
+        ["hayai", "早い", "Hayai", "Cepat / Lebih Awal"],
+        ["ひくい", "低い", "Hikui", "Rendah"],
+        ["ひろい", "広い", "Hiroi", "Luas"],
+        ["ふるい", "古い", "Furui", "Lama (Benda)"],
+        ["ほしい", "欲しい", "Hoshii", "Ingin (Benda)"],
+        ["まずい", "不味い", "Mazui", "Tidak enak"],
+        ["まるい", "丸い", "Marui", "Bulat"],
+        ["miじかい", "短い", "Mijikai", "Pendek"],
+        ["むずかしい", "難しい", "Muzukashii", "Sulit"],
+        ["やさしい", "優しい", "Yasashii", "Baik Hati / Mudah"],
+        ["やすい", "安い", "Yasui", "Murah"],
+        ["わかい", "若い", "Wakai", "Muda"],
+        ["きれい", "綺麗", "Kirei", "Cantik / Bersih"],
+        ["しずか", "静か", "Shizuka", "Tenang / Sepi"],
+        ["にぎやか", "賑やか", "Nigiyaka", "Ramai"],
+        ["ひま", "暇", "Hima", "Senggang / Luang"],
+        ["じょうず", "上手", "Jouzu", "Pintar / Mahir"],
+        ["へた", "下手", "Heta", "Buruk (Skill)"],
+        ["べんり", "便利", "Benri", "Praktis"],
+        ["ゆうめい", "有名", "Yuumei", "Terkenal"],
+        ["すき", "好き", "Suki", "Suka"],
+        ["きらい", "嫌い", "Kirai", "Benci"],
+        ["だいじょうぶ", "大丈夫", "Daijoubu", "Tidak apa-apa"],
+        ["ほんとう", "本当", "Hontou", "Benar / Sungguh"],
+        ["まっすぐ", "真っ直ぐ", "Massugu", "Lurus"],
+        ["ぜんぜん", "全々", "Zenzen", "Sama sekali (Tidak)"]
+    ];
+
+    // --- KELOMPOK DATA KOTOBA & KANJI N4 ---
+    const rawN4 = [
+        ["あいさつ", "挨拶", "Aisatsu", "Salam"],
+        ["あかちゃん", "赤ちゃん", "Akachan", "Bayi"],
+        ["あじ", "味", "Aji", "Rasa"],
+        ["あせ", "汗", "Ase", "Keringat"],
+        ["あんぜん", "安全", "Anzen", "Keamanan"],
+        ["いと", "糸", "Ito", "Benang"],
+        ["いのち", "命", "Inochi", "Nyawa"],
+        ["うら", "裏", "Ura", "Belakang / Kebalikan"],
+        ["うんてんしゅ", "運転手", "Untenshu", "Sopir"],
+        ["えだ", "枝", "Eda", "Ranting"],
+        ["おいわい", "お祝い", "Oiwai", "Perayaan / Hadiah"],
+        ["おくじょう", "屋上", "Okujou", "Atap Gedung"],
+        ["おくりもの", "贈り物", "Okurimono", "Hadiah"],
+        ["おまつり", "お祭り", "Omatsuri", "Festival"],
+        ["かいがん", "海岸", "Kaigan", "Pantai"],
+        ["かいぎ", "会議", "Kaigi", "Rapat"],
+        ["かがみ", "鏡", "Kagami", "Cermin"],
+        ["かがく", "科学", "Kagaku", "Ilmu Pengetahuan"],
+        ["かたち", "形", "Katachi", "Bentuk"],
+        ["かみ", "髪", "Kami", "Rambut"],
+        ["かれ", "彼", "Kare", "Dia (Laki-laki)"],
+        ["きかい", "機械", "Kikai", "Mesin"],
+        ["きsoく", "規則", "Kisoku", "Peraturan"],
+        ["きぬ", "絹", "Kinu", "Sutra"],
+        ["きぶん", "気分", "Kibun", "Perasaan / Mood"],
+        ["きゃく", "客", "Kyaku", "Tamu / Pelanggan"],
+        ["きゅうりょう", "給料", "Kyuuryou", "Gaji"],
+        ["けいかく", "計画", "Keikaku", "Rencana"],
+        ["けいざい", "経済", "Keizai", "Ekonomi"],
+        ["けいさつ", "警察", "Keisatsu", "Polisi"],
+        ["けga", "怪我", "Kega", "Luka / Cedera"],
+        ["げんいん", "原因", "Gen'in", "Penyebab"],
+        ["けんか", "喧嘩", "Kenka", "Pertengkaran"],
+        ["こころ", "心", "Kokoro", "Hati"],
+        ["ごみ", "塵", "Gomi", "Sampah"],
+        ["さいきん", "最近", "Saikin", "Akhir-akhir ini"],
+        ["さいご", "最後", "Saigo", "Terakhir"],
+        ["さいしょ", "最初", "Saisho", "Pertama"],
+        ["さか", "坂", "Saka", "Tanjakan / Bukit"],
+        ["さくら", "桜", "Sakura", "Bunga Sakura"],
+        ["じこ", "事故", "Jiko", "Kecelakaan"],
+        ["じしん", "地震", "Jishin", "Gempa Bumi"],
+        ["じdaい", "時代", "Jidai", "Zaman / Era"],
+        ["したぎ", "下着", "Shitagi", "Pakaian Dalam"],
+        ["しつもん", "質問", "Shitsumon", "Pertanyaan"],
+        ["しなもの", "品物", "Shinamono", "Barang Dagangan"],
+        ["しま", "島", "Shima", "Pulau"],
+        ["しみん", "市民", "Shimin", "Warga Kota"],
+        ["しゃかい", "社会", "Shakai", "Masyarakat"],
+        ["じゆう", "自由", "Jiyuu", "Kebebasan"],
+        ["しゅうかん", "習慣", "Shuukan", "Kebiasaan"],
+        ["しゅじん", "主人", "Shujin", "Suami (Sendiri)"],
+        ["じゅんび", "準備", "Junbi", "Persiapan"],
+        ["しょうたい", "招待", "Shoutai", "Undangan"],
+        ["しょうらい", "将来", "Shourai", "Masa Depan"],
+        ["しょくじ", "食事", "Shokuji", "Makan"],
+        ["すいどう", "水道", "Suidou", "Saluran Air"],
+        ["すうがく", "数学", "Suugaku", "Matematika"],
+        ["すな", "砂", "Suna", "Pasir"],
+        ["せいかつ", "生活", "Seikatsu", "Kehidupan"],
+        ["せいじ", "政治", "Seiji", "Politik"],
+        ["せいよう", "西洋", "Seiyou", "Dunia Barat"],
+        ["せかい", "世界", "Sekai", "Dunia"],
+        ["せき", "席", "Seki", "Kursi / Tempat Duduk"],
+        ["せんそう", "戦争", "Sensou", "Perang"],
+        ["せんぱい", "先輩", "Senpai", "Senior"],
+        ["そうじ", "掃除", "Souji", "Bersih-bersih"],
+        ["そうだん", "相談", "Soudan", "Konsultasi / Diskusi"],
+        ["そつぎょう", "卒業", "Sotsugyou", "Kelulusan"],
+        ["そふ", "祖父", "Sofu", "Kakek (Sendiri)"],
+        ["そぼ", "祖母", "Sobo", "Nenek (Sendiri)"],
+        ["たいいん", "退院", "Taiin", "Keluar Rumah Sakit"],
+        ["だいがくせい", "大学生", "Daigakusei", "Mahasiswa"],
+        ["taiふう", "台風", "Taifuu", "Angin Topan"],
+        ["ち", "血", "Chi", "Darah"],
+        ["ちから", "力", "Chikara", "Tenaga / Kekuatan"],
+        ["ちり", "地理", "Chiri", "Geografi"],
+        ["つき", "月", "Tsuki", "Bulan"],
+        ["つま", "妻", "Tsuma", "Istri (Sendiri)"],
+        ["つもり", "積もり", "Tsumori", "Niat / Rencana"],
+        ["てんらんかい", "展覧会", "Tenrankai", "Pameran"],
+        ["とこや", "床屋", "Tokoya", "Tukang Cukur"],
+        ["とし", "年", "Toshi", "Usia / Tahun"],
+        ["どろぼう", "泥棒", "Dorobou", "Pencuri"],
+        ["にっき", "日記", "Nikki", "Buku Harian"],
+        ["にゅういん", "入院", "Nyuuin", "Masuk Rumah Sakit"],
+        ["にんぎょう", "人形", "Ningyou", "Boneka"],
+        ["ねdan", "値段", "Nedan", "Harga"],
+        ["ねつ", "熱", "Netsu", "Demam"],
+        ["のど", "喉", "Nodo", "Tenggorokan"],
+        ["は", "葉", "Ha", "Daun"],
+        ["ばあい", "場合", "Baai", "Kasus / Keadaan"],
+        ["ばい", "倍", "Bai", "Kali Lipat"],
+        ["はんたい", "反対", "Hantai", "Lawan / Tidak Setuju"],
+        ["ひ", "火", "Hi", "Api"],
+        ["ひきだし", "引き出し", "Hikidashi", "Laci"],
+        ["ひげ", "髭", "Hige", "Kumis / Jenggot"],
+        ["ひこうき", "飛行機", "Hikouki", "Pesawat Terbang"],
+        ["びじゅつかん", "美術館", "Bijutsukan", "Museum Seni"],
+        ["ひかり", "光", "Hikari", "Cahaya"],
+        ["ふくしゅう", "復習", "Fukushuu", "Mengulang Pelajaran"],
+        ["ぶたにく", "豚肉", "Butaniku", "Daging Babi"],
+        ["ふね", "船", "Fune", "Kapal"],
+        ["ぶんか", "文化", "Budaya", "Budaya"],
+        ["ぶんぽう", "文法", "Bunpou", "Tata Bahasa"],
+        ["べんごし", "弁護士", "Bengoshi", "Pengacara"],
+        ["ぼうえき", "貿易", "Boueki", "Perdagangan (Ekspor/Impor)"],
+        ["ほうりつ", "法律", "Houritsu", "Hukum"],
+        ["ほし", "星", "Hoshi", "Bintang"],
+        ["ほどう", "歩道", "Hodou", "Trotoar"],
+        ["ほんやく", "翻訳", "Honyaku", "Terjemahan"],
+        ["まんが", "漫画", "Manga", "Komik"],
+        ["みずうみ", "湖", "Mizuumi", "Danau"],
+        ["みそ", "味噌", "Miso", "Tauco Jepang"],
+        ["みどり", "緑", "Midori", "Hijau / Alam"],
+        ["みなと", "港", "Minato", "Pelabuhan"],
+        ["むし", "虫", "Mushi", "Serangga"],
+        ["むすこ", "息子", "Musuko", "Putra"],
+        ["むすめ", "娘", "Musume", "Putri"],
+        ["むら", "村", "Mura", "Desa"],
+        ["もめん", "木綿", "Momen", "Kapas / Katun"],
+        ["もり", "森", "Mori", "Hutan"],
+        ["やくそく", "約束", "Yakusoku", "Janji"],
+        ["やけど", "火傷", "Yakedo", "Luka Bakar"],
+        ["ゆめ", "夢", "Yume", "Mimpi"],
+        ["ようじ", "用事", "Youji", "Urusan"],
+        ["よてい", "予定", "Yotei", "Jadwal / Rencana"],
+        ["よやく", "予約", "Yoyaku", "Pemesan / Reservasi"],
+        ["りゆう", "理由", "Riyuu", "Alasan"],
+        ["りょうり", "料理", "Ryouri", "Masakan"],
+        ["りょかん", "旅館", "Ryokan", "Penginapan Tradisional"],
+        ["るす", "留守", "Rusu", "Sedang Tidak di Rumah"],
+        ["れきし", "歴史", "Rekishi", "Sejarah"],
+        ["れんらく", "連絡", "Renraku", "Kontak / Menghubungi"],
+        ["あんない", "案内", "Annai", "Panduan / Informasi"],
+        ["あんしん", "安心", "Anshin", "Lega / Tenang"],
+        ["いか", "以下", "Ika", "Di bawah / Kurang dari"],
+        ["いじょう", "以上", "Ijou", "Di atas / Lebih dari"],
+        ["いけん", "意見", "Iken", "Pendapat"],
+        ["いのり", "祈り", "Inori", "Doa"],
+        ["うけつけ", "受付", "Uketsuke", "Resepsionis"],
+        ["うそ", "嘘", "Uso", "Bohong"],
+        ["うんてん", "運転", "Unten", "Mengemudi"],
+        ["うんdou", "運動", "Undou", "Olahraga"],
+        ["おと", "音", "Oto", "Suara (Benda)"],
+        ["けしき", "景色", "Keshiki", "Pemandangan"],
+        ["けいけん", "経験", "Keiken", "Pengalaman"],
+        ["けんぶつ", "見物", "Kenbutsu", "Tamasya / Menonton"],
+        ["こうつう", "交通", "Koutsuu", "Lalu Lintas"],
+        ["こうじょう", "工場", "Koujou", "Pabrik"],
+        ["ばんぐみ", "番組", "Bangumi", "Program TV/Radio"],
+        ["ほうそう", "放送", "Housou", "Siaran"],
+        ["ゆしゅつ", "輸出", "Yushutsu", "Ekspor"],
+        ["ゆにゅう", "輸入", "Yunyuu", "Impor"],
+        ["よしゅう", "予習", "Yoshuu", "Persiapan Belajar"],
+        ["あつまる", "集まる", "Atsumaru", "Berkumpul"],
+        ["あつめる", "集める", "Atsumeru", "Mengumpulkan"],
+        ["あやまる", "謝る", "Ayamaru", "Meminta maaf"],
+        ["いきる", "生きる", "Ikiru", "Hidup"],
+        ["いじめる", "苛める", "Ijimeru", "Menindas / Mem-bully"],
+        ["いsoぐ", "急ぐ", "Isogu", "Bergegas"],
+        ["いのる", "祈る", "Inoru", "Berdoa"],
+        ["うえる", "植える", "Ueru", "Menanam"],
+        ["うつす", "移す", "Utsusu", "Memindahkan"],
+        ["うつる", "移る", "Utsuru", "Berpindah"],
+        ["おくれる", "遅れる", "Okureru", "Terlambat"],
+        ["おこす", "起こす", "Okosu", "Membangunkan"],
+        ["おちる", "落ちる", "Ochiru", "Jatuh (Dari atas)"],
+        ["おとす", "落とす", "Otosu", "Menjatuhkan"],
+        ["おどろく", "驚く", "Odoroku", "Terkejut"],
+        ["おmoいだす", "思い出す", "Omoidasu", "Teringat"],
+        ["おりる", "下りる", "Oriru", "Turun (Dari tangga/gunung)"],
+        ["おる", "折る", "Oru", "Mematahkan / Melipat"],
+        ["かう", "飼う", "Kau", "Memelihara (Hewan)"],
+        ["かざる", "飾る", "Kazaru", "Menghias"],
+        ["かたづける", "片付ける", "Katazukeru", "Membereskan"],
+        ["かつ", "勝つ", "Katsu", "Menang"],
+        ["かむ", "噛む", "Kamu", "Menggigit / Mengunyah"],
+        ["かよう", "通う", "Kayou", "Bolak-balik (Rutin)"],
+        ["かわく", "乾く", "Kawaku", "Mengering"],
+        ["かわる", "変わる", "Kawaru", "Berubah"],
+        ["がんばる", "頑張る", "Ganbaru", "Berusaha keras"],
+        ["きこえる", "聞こえる", "Kikoeru", "Terdegnar"],
+        ["きめる", "決める", "Kimeru", "Memutuskan"],
+        ["くらべる", "比べる", "Kuraberu", "Membandingkan"],
+        ["くれる", "暮れる", "Kureru", "Menjadi gelap / Berakhir"],
+        ["くるしむ", "苦しむ", "Kurushimu", "Menderita"],
+        ["こむ", "込む", "Komu", "Ramai / Sesak"],
+        ["さがる", "下がる", "Sagaru", "Turun / Menurun"],
+        ["さげる", "下げる", "Sageru", "Menurunkan"],
+        ["さわぐ", "騒ぐ", "Sawagu", "Ribut / Bising"],
+        ["さわる", "触る", "Sawaru", "Menyentuh"],
+        ["しかる", "叱る", "Shikaru", "Memarahi"],
+        ["しらせる", "知らせる", "Shiraseru", "Memberitahu"],
+        ["しらべる", "調べる", "Shiraberu", "Memeriksa / Mencari Tahu"],
+        ["すぎる", "過ぎる", "Sugiru", "Melewati / Terlalu"],
+        ["すすむ", "進む", "Susumu", "Maju"],
+        ["すてる", "捨てる", "Suteru", "Membuang"],
+        ["すべる", "滑る", "Suberu", "Terpeleset"],
+        ["そdaてる", "育てる", "Sodateru", "Membesarkan / Mendidik"],
+        ["たおれる", "倒れる", "Taoreru", "Tumbang / Jatuh pingsan"],
+        ["たす", "足す", "Tasu", "Menambah"],
+        ["たずねる", "尋ねる", "Tazuneru", "Mengunjungi / Bertanya"],
+        ["たすける", "助ける", "Tasukeru", "Menolong"],
+        ["たたかう", "戦う", "Tatakau", "Bertarung"],
+        ["たたく", "叩く", "Tataku", "Memukul / Mengetuk"],
+        ["たつ", "経つ", "Tatsu", "Berlalu (Waktu)"],
+        ["たのしむ", "楽しむ", "Tanoshimu", "Menikmati"],
+        ["だまる", "黙る", "Damaru", "Terdiam"],
+        ["たりる", "足りる", "Tariru", "Cukup (Jumlahnya)"],
+        ["つたえる", "伝える", "Tsutaeru", "Menampaikan"],
+        ["つづく", "続く", "Tsuzuku", "Berlanjut"],
+        ["つづける", "続ける", "Tsuzukeru", "Melanjutkan"],
+        ["つつむ", "包む", "Tsutsumu", "Membungkus"],
+        ["つれる", "連れる", "Tsureru", "Membawa (Orang/Hewan)"],
+        ["てつdaう", "手伝う", "Tetsudau", "Membantu (Kerja)"],
+        ["とおる", "通る", "Tooru", "Melalui / Lewat"],
+        ["とどける", "届ける", "Todokeru", "Mengantarkan"],
+        ["とまる", "泊まる", "Tomaru", "Menginap"],
+        ["toめる", "止める", "Tomeru", "Menghentikan"],
+        ["なおす", "直す", "Naosu", "Memperbaiki / Mengoreksi"],
+        ["なおる", "直る", "Naoru", "Sembuh / Pulih"],
+        ["なれる", "慣れる", "Nareru", "Terbiasa"],
+        ["にげる", "逃げる", "Nigeru", "Melarikan diri"],
+        ["にる", "似る", "Niru", "Mirip"],
+        ["ぬすむ", "盗む", "Nusumu", "Mencuri"],
+        ["ぬる", "塗る", "Nuru", "Mengoles / Mengecat"],
+        ["nokoru", "残る", "Nokoru", "Tersisa"],
+        ["のりかえる", "乗り換える", "Norikaeru", "Transit / Ganti Kendaraan"],
+        ["はこぶ", "運ぶ", "Hakobu", "Mengangkut"],
+        ["はじめる", "始める", "Hajimeru", "Memulai"],
+        ["はらう", "払う", "Harau", "Membayar"],
+        ["はれる", "晴れる", "Hareru", "Cerah"],
+        ["ひえいる", "冷える", "Hieru", "Menjadi dingin"],
+        ["ひかる", "光る", "Hikaru", "Bersinar"],
+        ["ひく", "弾く", "Hiku", "Memainkan (Alat musik)"],
+        ["びっくりする", "-", "Bikkuri suru", "Terkejut (Kaget)"],
+        ["ひっこす", "引っ越す", "Hikkosu", "Pindah rumah"],
+        ["ほめる", "褒める", "Homeru", "Memuji"],
+        ["まける", "負ける", "Makeru", "Kalah"],
+        ["machigaえる", "間違える", "Machigaeru", "Melakukan kesalahan"],
+        ["まニアう", "間に合う", "Ma ni au", "Tepat waktu"],
+        ["まわる", "回る", "Mawaru", "Berputar"],
+        ["みつかる", "見つかる", "Mitsukaru", "Ditemukan"],
+        ["みつける", "見つける", "Mitsukeru", "Menemukan"],
+        ["むかえる", "迎える", "Mukaeru", "Menyambut / Menjemput"],
+        ["めだつ", "目立つ", "Medatsu", "Mencolok"],
+        ["もうしあげる", "申し上げる", "Moushiageru", "Mengatakan (Sangat sopan)"],
+        ["もどる", "戻る", "Modoru", "Kembali"],
+        ["もらう", "貰う", "Morau", "Menerima (dari orang lain)"],
+        ["やく", "焼く", "Yaku", "Membakar / Memanggang"],
+        ["やせる", "痩せる", "Yaseru", "Menjadi kurus"],
+        ["やむ", "止む", "Yamu", "Reda (Hujan)"],
+        ["やめる", "辞める", "Yameru", "Berhenti (Pekerjaan/Kebiasaan)"],
+        ["ゆれる", "揺れる", "Yureru", "Bergoyang"],
+        ["よごれる", "汚れる", "Yogoreru", "Menjadi kotor"],
+        ["よろこぶ", "喜ぶ", "Yorokobu", "Bergembira"],
+        ["わかす", "沸かす", "Wakasu", "Mendidihkan air"],
+        ["わかれる", "別れる", "Wakareru", "Berpisah / Putus"],
+        ["わらう", "笑う", "Warau", "Tertawa"],
+        ["わる", "割る", "Waru", "Memecahkan / Membagi"],
+        ["うかる", "受かる", "Ukaru", "Lulus ujian"],
+        ["おくれる", "後れる", "Okureru", "Tertinggal"],
+        ["おどる", "踊る", "Odoru", "Menari"],
+        ["かえる", "替える", "Kaeru", "Menukar / Mengganti"],
+        ["かぞえる", "数える", "Kazoeru", "Menghitung"],
+        ["きがえる", "着替える", "Kigaeru", "Berganti Pakaian"],
+        ["さす", "差す", "Sasu", "Membuka (payung)"],
+        ["さわる", "障る", "Sawaru", "Mengganggu"],
+        ["しんじる", "信じる", "Shinjiru", "Percaya"],
+        ["そだつ", "育つ", "Sodatsu", "Tumbuh / Dibesarkan"],
+        ["たのむ", "頼む", "Tanomu", "Memohon"],
+        ["つかまえる", "捕まえる", "Tsukamaeru", "Menangkap"],
+        ["なおる", "治る", "Naoru", "Sembuh (dari penyakit)"],
+        ["なくす", "無くす", "Nakusu", "Kehilangan"],
+        ["なげる", "投げる", "Nague ru", "Melempar"],
+        ["ぬれる", "濡れる", "Nureru", "Basah"],
+        ["はこぶ", "運ぶ", "Hakobu", "Mengangkut"],
+        ["あやしい", "怪しい", "Ayashii", "Mencurigakan"],
+        ["かなしい", "悲しい", "Kanashii", "Sedih"],
+        ["きびしい", "厳しい", "Kibishii", "Ketat / Tegas / Galak"],
+        ["こまかい", "細かい", "Komakai", "Terperinci / Halus"],
+        ["こわい", "怖い", "Kowai", "Takut / Menakutkan"],
+        ["さびしい", "寂しい", "Sabishii", "Kesepian"],
+        ["すばらしい", "素晴らしい", "Subarashii", "Luar biasa / Hebat"],
+        ["tadaしい", "正しい", "Tadashii", "Benar"],
+        ["にがい", "苦い", "Nigai", "Pahit"],
+        ["はずかしい", "恥ずかしい", "Hazukashii", "Malu"],
+        ["ひdoい", "酷い", "Hidoi", "Kejam / Parah"],
+        ["ふかい", "深い", "Fukai", "Dalam"],
+        ["めずらしい", "珍しい", "Mezurashii", "Langka / Jarang ada"],
+        ["やわらかい", "柔らかい", "Yawarakai", "Lembut / Empuk"],
+        ["よろしい", "宜しい", "Yoroshii", "Baik (Bentuk Sopan)"],
+        ["あんぜん", "安全", "Anzen", "Aman"],
+        ["いっしょうけんめい", "一生懸命", "Isshoukenmei", "Sungguh-sungguh"],
+        ["いや", "嫌", "Iya", "Tidak suka / Benci"],
+        ["おなじ", "同じ", "Onaji", "Sama"],
+        ["きけん", "危険", "Kiken", "Berbahaya"],
+        ["けっこう", "結構", "Kekkou", "Cukup / Bagus"],
+        ["ざんねん", "残念", "Zannen", "Sayang sekali (Kecewa)"],
+        ["じゅうぶん", "十分", "Juubun", "Cukup (Kuantitas)"],
+        ["しんせつ", "親切", "Shinsetsu", "Ramah"],
+        ["だいじ", "大事", "Daiji", "Penting / Berharga"],
+        ["だめ", "駄目", "Dame", "Tidak boleh / Sia-sia"],
+        ["ていねい", "丁寧", "Teinei", "Sopan / Hati-hati"],
+        ["とくべつ", "特別", "Tokubetsu", "Spesial"],
+        ["ねっしん", "熱心", "Nesshin", "Antusias / Tekun"],
+        ["ひつよう", "必要", "Hitsuyou", "Perlu / Butuh"],
+        ["ふくざつ", "複雑", "Fukuzatsu", "Rumit"],
+        ["ふべん", "不便", "Fuben", "Tidak praktis"],
+        ["muri", "無理", "Muri", "Mustahil / Memaksa"],
+        ["りっぱ", "立派", "Rippa", "Megah / Hebat"],
+        ["うつくしい", "美しい", "Utsukushii", "Indah / Cantik"],
+        ["おかしい", "可笑しい", "Okashii", "Aneh / Lucu"],
+        ["くわしい", "詳しい", "Kuwashii", "Mendetail"],
+        ["ねむい", "眠い", "Nemui", "Mengantuk"],
+        ["ぬるい", "温い", "Nurui", "Hangat (cenderung dingin)"],
+        ["うmai", "上手い", "Umai", "Pintar / Lezat"],
+        ["さかんな", "盛んな", "Sakanna", "Makmur / Populer"],
+        ["じゃまな", "邪魔な", "Jamana", "Mengganggu"],
+        ["じょうぶな", "丈夫な", "Joubuta", "Kuat / Kokoh"],
+        ["てきとうな", "適当な", "Tekitouna", "Cocok / Sesuai"]
+    ];
+
+    // PEMETAAN DATA KOTOBA & KANJI
+    db.n5.kotoba = rawN5.map(item => ({ soal: item[1] !== "-" ? `<ruby>${item[1]}<rt>${item[0]}</rt></ruby>` : item[0], jawaban: item[3] }));
+    db.n5.kanji = rawN5.filter(item => item[1] !== "-").map(item => ({ soal: item[1], jawaban: item[0] }));
+    db.n4.kotoba = rawN4.map(item => ({ soal: item[1] !== "-" ? `<ruby>${item[1]}<rt>${item[0]}</rt></ruby>` : item[0], jawaban: item[3] }));
+    db.n4.kanji = rawN4.filter(item => item[1] !== "-").map(item => ({ soal: item[1], jawaban: item[0] }));
+
+
+    // --- KELOMPOK DATA BUNPOU (TATA BAHASA) N5 ---
+    const rawBunpouN5 = [
+        { penjelasan: "Bab 1: ～は～です (Menjelaskan Subjek)\n► Kata Benda + は + Kata Benda + です", soal: "Saya adalah Ilham", jawaban: ["わたしはイルハムです", "watashi wa iruhamu desu"] },
+        { penjelasan: "Bab 1: ～は～じゃありません (Bentuk Negatif)\n► Kata Benda + は + Kata Benda + じゃありません", soal: "Bukan mahasiswa", jawaban: ["がくせいじゃありません", "gakusei ja arimasen"] },
+        { penjelasan: "Bab 1: ～も～です (Menyatakan 'Juga')\n► Kata Benda + も + Kata Benda + です", soal: "Saya juga mahasiswa", jawaban: ["わたしもがくせいです", "watashi mo gakusei desu"] },
+        { penjelasan: "Bab 1: ～は～ですか (Kalimat Tanya)\n► Kata Benda + は + Kata Benda + ですか", soal: "Apakah Anda Ilham?", jawaban: ["あなたはイルハムですか", "anata wa iruhamu desu ka"] },
+        { penjelasan: "Bab 2: これ/それ/あれ (Kata Tunjuk Benda)\n► Kore/Sore/Are adalah Kata Benda", soal: "Ini adalah buku", jawaban: ["これはほんです", "kore wa hon desu"] },
+        { penjelasan: "Bab 2: この/その/あの (Kata Tunjuk Penunjuk Benda)\n► Kono/Sono/Ano + Kata Benda", soal: "Buku ini", jawaban: ["このほん", "kono hon"] },
+        { penjelasan: "Bab 3: ここ/そこ/あそこ (Kata Tunjuk Tempat)\n► Koko/Soko/Asoko adalah Kata Benda Tempat", soal: "Di sini adalah ruang kelas", jawaban: ["ここはきょうしつです", "koko wa kyoushitsu desu"] },
+        { penjelasan: "Bab 3: ～はどこですか (Menanyakan Tempat)\n► Kata Benda + は + どこ + ですか", soal: "Di mana toilet?", jawaban: ["トイレはどこですか", "toire wa doko desu ka"] },
+        { penjelasan: "Bab 4: ～は～じ～ふん(ぷん)です (Menyatakan Waktu)\n► Kata Benda + は + Jam + Menit + です", soal: "Sekarang jam 8 lewat 10 menit", jawaban: ["いまはちじじゅっぷんです", "ima hachiji juppun desu"] },
+        { penjelasan: "Bab 4: ～は～から～までです (Rentang Waktu/Tempat)\n► Kata Benda + は + Waktu/Tempat + から + Waktu/Tempat + までです", soal: "Libur dari hari Senin sampai Jumat", jawaban: ["やすみはげつようびからきんようびまでです", "yasumi wa getsuyoubi kara kinyoubi made desu"] },
+        { penjelasan: "Bab 5: ～へいきます/きます/かえります (Kata Kerja Pergerakan)\n► Kata Benda(Tempat) + へ + いき・き・かえります", soal: "Pergi ke Jepang", jawaban: ["にほんへいきます", "nihon e ikimasu"] },
+        { penjelasan: "Bab 5: ～でいきます/きます/かえります (Alat Transportasi)\n► Kata Benda(Kendaraan) + で + いき・き・かえります", soal: "Pergi naik kereta", jawaban: ["でんしゃでいきます", "densha de ikimasu"] },
+        { penjelasan: "Bab 6: ～をたべます/のみます (Objek Kata Kerja)\n► Kata Benda + を + Kata Kerja", soal: "Makan nasi", jawaban: ["ごはんをたべます", "gohan o tabemasu"] },
+        { penjelasan: "Bab 6: ～で～をします (Tempat Aktivitas)\n► Kata Benda(Tempat) + で + Kata Benda(Aktivitas) + を + します", soal: "Makan nasi di kantin", jawaban: ["しょくどうでごはんをたべます", "shokudou de gohan o tabemasu"] },
+        { penjelasan: "Bab 7: ～で～をたべます (Alat untuk melakukan sesuatu)\n► Kata Benda(Alat) + で + Kata Kerja", soal: "Makan dengan sumpit", jawaban: ["はしでたべます", "hashi de tabemasu"] },
+        { penjelasan: "Bab 7: ～をあげます/もらいます (Memberi/Menerima)\n► A + は + B + に + C + を + あげます/もらいます", soal: "Saya memberi bunga kepada ibu", jawaban: ["わたしはははにはなをあげます", "watashi wa haha ni hana o agemasu"] },
+        { penjelasan: "Bab 8: Kata Sifat-na & Sifat-i (Penerangan Benda)\n► Kata Sifat + Kata Benda", soal: "Buku yang menarik", jawaban: ["おもしろいほん", "omoshiroi hon"] },
+        { penjelasan: "Bab 8: ～は～です (Kalimat Kata Sifat)\n► Kata Benda + は + Kata Sifat + です", soal: "Kamarnya bersih", jawaban: ["へやはきれいです", "heya wa kirei desu"] },
+        { penjelasan: "Bab 9: ～がわかります/すきです/きらいです (Kemampuan/Kesukaan)\n► Kata Benda + が + わかり・すき・きらいです", soal: "Saya suka bahasa Jepang", jawaban: ["わたしはにほんごがすきです", "watashi wa nihongo ga suki desu"] },
+        { penjelasan: "Bab 9: ～から、～ (Alasan)\n► Alasan + から、 + Hasil", soal: "Karena waktu tidak ada, saya tidak pergi", jawaban: ["じかんがありませんから、いきません", "jikan ga arimasen kara, ikimasen"] },
+        { penjelasan: "Bab 10: ～が あります/います (Keberadaan Benda/Makhluk)\n► Tempat + に + Kata Benda + が + あります/います", soal: "Ada buku di atas meja", jawaban: ["つくえのうえにほんがあります", "tsukue no ue ni hon ga arimasu"] },
+        { penjelasan: "Bab 11: Penghitung Benda (～つ, ～人, ～台, dll)\n► Kata Benda + を + (Jumlah) + 買います", soal: "Membeli 3 buah apel", jawaban: ["りんごをみっつかいます", "ringo o mittsu kaimasu"] },
+        { penjelasan: "Bab 11: Frekuensi Aktivitas (～回)\n► Jangka waktu + に + (Jumlah) + 回 + Kata Kerja", soal: "Makan obat 3 kali sehari", jawaban: ["いちにちにさんかいくすりをのみます", "ichi nichi ni sankai kusuri o nomimasu"] },
+        { penjelasan: "Bab 12: Perbandingan Benda (A は B より ～です)\n► A + は + B + より + Kata Sifat + です", soal: "Apakah Kuala Lumpur lebih panas daripada Tokyo?", jawaban: ["クアラルンプールはとうきょうよりあついですか", "kuararumpuru wa toukyou yori atsui desu ka"] },
+        { penjelasan: "Bab 12: Superlatif (A のなかred B が いちばん ～です)\n► Kelompok + のなかで + Kata Tanya + が + いちばん + Kata Sifat + です", soal: "Buah apa yang paling enak?", jawaban: ["くだもののなかでなにがいちばんすきですか", "kudamono no naka de nani ga ichiban suki desu ka"] },
+        { penjelasan: "Bab 13: Keinginan (～たいです)\n► Kata Kerja (Bentuk Masu) + たいです", soal: "Saya ingin makan sushi", jawaban: ["わたしはすしをたべたいです", "watashi wa sushi o tabetai desu"] },
+        { penjelasan: "Bab 13: Tujuan Pergi (～へ ～しに いきます)\n► Kata Benda (Tempat) + へ + Kata Kerja (Bentuk Masu) + に + いきます", soal: "Pergi ke Jepang untuk belajar", jawaban: ["にほんへべんきょうしにいきます", "nihon e benkyoushi ni ikimasu"] },
+        { penjelasan: "Bab 14: Perintah Halus (～てください)\n► Kata Kerja (Bentuk Te) + ください", soal: "Tolong tulis ini", jawaban: ["これをかいてください", "kore o kaite kudasai"] },
+        { penjelasan: "Bab 14: Sedang Melakukan (～ています)\n► Kata Kerja (Bentuk Te) + います", soal: "Sekarang sedang hujan", jawaban: ["いまあめがふっています", "ima ame ga futte imasu"] },
+        { penjelasan: "Bab 15: Izin Melakukan Sesuatu (～てもいいです)\n► Kata Kerja (Bentuk Te) + も いいです", soal: "Boleh memotret di sini", jawaban: ["ここでしゃしんをとってもいいです", "koko de shashin o totte ii desu"] },
+        { penjelasan: "Bab 15: Larangan (～てはいけません)\n► Kata Kerja (Bentuk Te) + は いけません", soal: "Tidak boleh parkir di sini", jawaban: ["ここにくるまをとめてはいけません", "koko ni kuruma o tomete wa ikemasen"] },
+        { penjelasan: "Bab 16: Urutan Kejadian (～て、～て、～)\n► Kata Kerja (Bentuk Te) + Kata Kerja (Bentuk Te) + Kata Kerja (Bentuk Masu)", soal: "Bangun tidur, lalu makan, lalu pergi ke sekolah", jawaban: ["あさおきてごはんをたべてがっこうへいきます", "asa okite gohan o tabete gakkou e ikimasu"] },
+        { penjelasan: "Bab 16: Sifat Benda (Kata Sifat -i: ～くて、Kata Sifat -na: ～で)\n► Sifat Benda 1 + て/で + Sifat Benda 2", soal: "Orang itu baik dan pintar", jawaban: ["あのひとはしんせつであたまがいいです", "ano hito wa shinsetsu de atama ga ii desu"] },
+        { penjelasan: "Bab 17: Larangan/Jangan (～ないdeください)\n► Kata Kerja (Bentuk Nai) + で ください", soal: "Tolong jangan masuk ke sini", jawaban: ["ここへはいらないdeください", "koko e hairanaide kudasai"] },
+        { penjelasan: "Bab 17: Kewajiban (～なければなりません)\n► Kata Kerja (Bentuk Nai -i) + ければ なればなりません", soal: "Harus belajar bahasa Jepang", jawaban: ["にほんごをべんきょうしなければなりません", "nihongo o benkyou shinakereba narimasen"] },
+        { penjelasan: "Bab 18: Kemampuan (～ことができます)\n► Kata Kerja (Bentuk Kamus) + ことが できます", soal: "Saya bisa berenang", jawaban: ["わたしはおよぐことができます", "watashi wa oyogu koto ga dekimasu"] },
+        { penjelasan: "Bab 18: Hobi (趣味は～ことです)\n► Hobi + は + Kata Kerja (Bentuk Kamus) + ことです", soal: "Hobi saya adalah membaca buku", jawaban: ["しゅみはほんをよむことです", "shumi wa hon o yomu koto desu"] },
+        { penjelasan: "Bab 19: Pengalaman (～たことがあります)\n► Kata Kerja (Bentuk Ta) + ことが あります", soal: "Pernah pergi ke Jepang", jawaban: ["にほんへいったことがあります", "nihon e itta koto ga arimasu"] },
+        { penjelasan: "Bab 20: Bentuk Biasa (Casual/Futsukei)\n► Digunakan untuk percakapan akrab (tanpa です/ます)", soal: "Mau makan?", jawaban: ["たべる？", "taberu?"] },
+        { penjelasan: "Bab 21: Pendapat/Asumsi (～と思います)\n► Kalimat (Bentuk Biasa) + と おomimasu", soal: "Menurut saya, besok akan hujan", jawaban: ["あしたあめがふるとおもいます", "ashita ame ga furu to omoimasu"] },
+        { penjelasan: "Bab 22: Kata Benda yang Diterangkan (Kalimat + Kata Benda)\n► Kalimat (Bentuk Biasa) + Kata Benda", soal: "Buku yang saya beli kemarin", jawaban: ["きのうかったほん", "kinou katta hon"] },
+        { penjelasan: "Bab 23: Ketika/Saat (～とき)\n► Kata Kerja (Bentuk Kamus/Ta) + とき", soal: "Ketika lapar, saya makan", jawaban: ["おなかがすいたときごはんをたべます", "onaka ga suita toki gohan o tabemasu"] },
+        { penjelasan: "Bab 24: Memberi dan Menerima (～をくれます)\n► Orang (Orang lain) + は + Saya + に + Benda + を くれます", soal: "Dia memberi saya cokelat", jawaban: ["かれはわたしにチョコレートをくれました", "kare wa watashi ni chokoreeto o kuremashita"] },
+        { penjelasan: "Bab 25: Pengandaian (～たら、～)\n► Kata Kerja (Bentuk Ta) + ら、～", soal: "Kalau sudah sampai, tolong telepon", jawaban: ["ついたらでんわしてください", "tsuitara denwa shite kudasai"] },
+        { penjelasan: "Bab 25: Meski/Walaupun (～ても、～)\n► Kata Kerja (Bentuk Te + mo) + ～", soal: "Walaupun hujan, saya tetap pergi", jawaban: ["あめがふってもいきます", "ame ga futte mo ikimasu"] }
+    ];
+
+    // --- KELOMPOK DATA BUNPOU (TATA BAHASA) N4 ---
+    const rawBunpouN4 = [
+        { penjelasan: "Bab 26: ～んです (Menekankan Alasan)\n► Bentuk Biasa (Futsuukei) + んです", soal: "Kenapa terlambat?", jawaban: ["どうしておくれたんですか", "doushite okuretan desu ka"] },
+        { penjelasan: "Bab 27: Bentuk Potensial (Kanoukei)\n► Kemampuan / Kesanggupan", soal: "Bisa membaca kanji", jawaban: ["かんじがよめます", "kanji ga yomemasu"] },
+        { penjelasan: "Bab 28: ～ながら (Aktivitas Bersamaan / Sambil)\n► Kata Kerja Masu (coret masu) + ながら", soal: "Makan sambil mendengarkan musik", jawaban: ["おんがくをききながらたべます", "ongaku o kikinagara tabemasu"] },
+        { penjelasan: "Bab 29: Kondisi & Menyesal\n► (~te imasu / ~te shimaimashita)", soal: "Jendelanya terbuka", jawaban: ["まどがあいています", "mado ga aite imasu"] },
+        { penjelasan: "Bab 30: ～ておきます (Tindakan Persiapan)\n► Kata Kerja bentuk -te + おきます", soal: "Membeli tiket (sebagai persiapan)", jawaban: ["チケットをかっておきます", "chiketto o katte okimasu"] },
+        { penjelasan: "Bab 31: ～つもりです (Niat / Rencana)\n► Kata Kerja Kamus / Nai + つもりです", soal: "Berniat membeli mobil", jawaban: ["くるまをかうつもりです", "kuruma o kau tsumori desu"] },
+        { penjelasan: "Bab 32: ～ほうがいいです (Saran / Sebaiknya)\n► Kata Kerja bentuk -ta / -nai + ほうがいいです", soal: "Sebaiknya pergi ke rumah sakit", jawaban: ["びょういんへいったほうがいいです", "byouin e itta hou ga ii desu"] },
+        { penjelasan: "Bab 33: Bentuk Perintah (Meireikei / Kinshikei)\n► Bentuk Perintah/Larangan", soal: "Berhenti!", jawaban: ["とまれ", "tomare"] },
+        { penjelasan: "Bab 34: ～とおりに (Sesuai dengan)\n► Kata Kerja Kamus / Ta + とおりに", soal: "Melakukan sesuai instruksi", jawaban: ["せつめいしょのとおりにします", "setsumeisho no toori ni shimasu"] },
+        { penjelasan: "Bab 35: ～ば (Syarat Kondisional / Kalau)\n► Kata Kerja bentuk -ba", soal: "Kalau ada uang, pergi", jawaban: ["おかねがあればいきます", "okane ga areba ikimasu"] },
+        { penjelasan: "Bab 36: ～ように (Tujuan / Berusaha supaya)\n► Kata Kerja Kamus / Nai + ように", soal: "Berusaha agar tidak lupa", jawaban: ["わすれないようにします", "wasurenai you ni shimasu"] },
+        { penjelasan: "Bab 37: Bentuk Pasif (Ukemikei)\n► Kalimat Pasif", soal: "Dimarahi oleh guru", jawaban: ["せんせいにしかられます", "sensei ni shikararemasu"] },
+        { penjelasan: "Bab 38: Nominalisasi (~no wa / ~no ga)\n► Membendakan Kata Kerja", soal: "Berenang itu menyenangkan", jawaban: ["およぐのはたのしいです", "oyogu no wa tanoshii desu"] },
+        { penjelasan: "Bab 39: ～ので (Alasan / Karena)\n► Bentuk Biasa (Futsuukei) + ので", soal: "Karena sakit, saya libur", jawaban: ["びょうきなのでやすみます", "byouki na node yasumimasu"] },
+        { penjelasan: "Bab 40: Pertanyaan Tersisip (~ka dou ka)\n► Menyisipkan tanya ke dalam kalimat", soal: "Apakah enak atau tidak", jawaban: ["おいしいかどうか", "oishii ka dou ka"] },
+        { penjelasan: "Bab 41: Keigo Memberi/Menerima\n► (Yarimasu/Itadakimasu)", soal: "Menerima dari atasan", jawaban: ["いただきます", "itadakimasu"] },
+        { penjelasan: "Bab 42: ～ために (Demi / Untuk tujuan)\n► Kata Benda + の + ために", soal: "Belajar demi keluarga", jawaban: ["かぞくのためにべんきょうします", "kazoku no tame ni benkyou shimasu"] },
+        { penjelasan: "Bab 43: ～そうです (Observasi visual)\n► Kata Kerja Masu (coret masu) + そうです", soal: "Kelihatannya akan turun hujan", jawaban: ["あめがふりそうです", "ame ga furisou desu"] },
+        { penjelasan: "Bab 44: ～すぎます (Melampaui batas)\n► Kata Kerja Masu (coret masu) + すぎます", soal: "Terlalu banyak makan", jawaban: ["たべすぎます", "tabesugimasu"] },
+        { penjelasan: "Bab 45: Dalam kasus / Padahal\n► (~baai wa / ~noni)", soal: "Dalam kasus kebakaran", jawaban: ["かじのばあいは", "kaji no baai wa"] },
+        { penjelasan: "Bab 46: Waktu kejadian\n► (~tokoro desu / ~bakari)", soal: "Baru saja selesai makan", jawaban: ["たべたところです", "tabeta tokoro desu"] },
+        { penjelasan: "Bab 47: ～そうです (Mendengar Rumor / Katanya)\n► Bentuk Biasa (Futsuukei) + そうです", soal: "Katanya besok hujan", jawaban: ["あしたあめだそうです", "ashita ame da sou desu"] },
+        { penjelasan: "Bab 48: Kausatif (Membuat/Menyuruh)\n► Shiekikei", soal: "Menyuruh anak belajar", jawaban: ["こどもにべんきょうさせます", "komodo ni benkyou sasemasu"] },
+        { penjelasan: "Bab 49: Bentuk Hormat (Sonkeigo)\n► Keigo untuk atasan", soal: "Kepala sekolah datang", jawaban: ["こうちょうせんせいがうらっしゃいます", "kouchousensei ga irasshaimasu"] },
+        { penjelasan: "Bab 50: Bentuk Merendah (Kenjougo)\n► Keigo merendahkan diri", soal: "Nama saya adalah...", jawaban: ["なまえはともうします", "namae wa to moushimasu"] }
+    ];
+
+    // FUNGSI KONVERSI OTOMATIS KE FORMAT PAKET BAB
+    function parseToBabFormat(rawData) {
+        let chapterMap = {};
+        rawData.forEach(item => {
+            let match = item.penjelasan.match(/Bab (\d+): (.*)\n► (.*)/);
+            if(match) {
+                let babNum = parseInt(match[1]);
+                if(!chapterMap[babNum]) chapterMap[babNum] = { bab: babNum, rules: [] };
+                chapterMap[babNum].rules.push({ title: match[2], desc: "► " + match[3], soal: item.soal, jawaban: item.jawaban });
+            }
+        });
+        return Object.values(chapterMap).sort((a, b) => a.bab - b.bab);
+    }
+    
+    db.n5.bunpou = parseToBabFormat(rawBunpouN5);
+    db.n4.bunpou = parseToBabFormat(rawBunpouN4);
+
+    // ======================================================= //
+    // ================= LOGIKA APLIKASI ===================== //
+    // ======================================================= //
+    
+    let currentLevel = '', currentCategory = '', currentPacket = 0, currentBabIndex = 0, currentRuleIndex = 0;
+    let activeQuizPool = [], currentSoalIndex = 0, correctCount = 0;
+    let timerInt = null, timeRemaining = 0, isClickable = true;
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        
+        const notifIcon = document.getElementById('notif-icon');
+        if(notifIcon) {
+            notifIcon.style.display = (id === 'screen-main') ? 'flex' : 'none';
+        }
+        
+        const backBtn = document.getElementById('home-btn');
+        if (id === 'screen-main' || id.includes('quiz') || id === 'screen-result') {
+            backBtn.style.display = 'none';
+        } else if (id === 'screen-category') {
+            backBtn.style.display = 'block';
+            backBtn.innerText = "🏠 Menu Level";
+            backBtn.onclick = goBackToMain;
+        } else {
+            backBtn.style.display = 'block';
+            backBtn.innerText = "⬅ Kembali ke Menu Materi";
+            backBtn.onclick = () => switchScreen('screen-category');
+        }
+    }
+
+    function toggleNotif() {
+        const box = document.getElementById('notif-box');
+        box.classList.toggle('active');
+        if(box.classList.contains('active')) setTimeout(() => { box.classList.remove('active'); }, 5000);
+    }
+
+    function goBackToMain() {
+        clearInterval(timerInt);
+        document.getElementById('app-body').className = 'theme-main';
+        switchScreen('screen-main');
+    }
+
+    function navigateTo(level, btn) {
+        currentLevel = level;
+        document.getElementById('app-body').className = 'theme-' + level;
+        
+        // Logika Mengubah Tombol Kategori Dinamis (Huruf N5 / Membaca N4)
+        const btnMainCategory = document.getElementById('btn-main-category');
+        const btnMembacaN5 = document.getElementById('btn-membaca-n5');
+        
+        if (level === 'n4') {
+            btnMainCategory.innerHTML = "📖 Membaca";
+            btnMainCategory.onclick = () => openPacketMenu('membaca');
+            if(btnMembacaN5) btnMembacaN5.style.display = 'none';
+        } else {
+            btnMainCategory.innerHTML = "📝 Huruf";
+            btnMainCategory.onclick = () => openPacketMenu('huruf');
+            if(btnMembacaN5) btnMembacaN5.style.display = 'block';
+        }
+        
+        setTimeout(() => { switchScreen('screen-category'); }, 300);
+    }
+
+    // -- MENU PAKET & BAB --
+    function openPacketMenu(cat) {
+        currentCategory = cat;
+        const data = db[currentLevel][cat];
+        const container = document.getElementById('packet-container');
+        container.innerHTML = '';
+        
+        if (!data || data.length === 0) {
+            container.innerHTML = "<p style='grid-column: 1 / span 2; font-size:14px;'>Belum ada data materi.</p>";
+            switchScreen('screen-packet'); return;
+        }
+
+        const mid = Math.ceil(data.length / 2);
+        
+        let p1 = document.createElement('button');
+        p1.className = 'packet-btn';
+        p1.innerText = `Paket 1\n(1 - ${mid})`;
+        p1.onclick = () => startMCQ(data.slice(0, mid), 1, data);
+        container.appendChild(p1);
+        
+        if (data.length > 1) {
+            let p2 = document.createElement('button');
+            p2.className = 'packet-btn';
+            p2.innerText = `Paket 2\n(${mid + 1} - ${data.length})`;
+            p2.onclick = () => startMCQ(data.slice(mid), 2, data);
+            container.appendChild(p2);
+        }
+        
+        switchScreen('screen-packet');
+    }
+
+    function openChapterMenu(cat) {
+        currentCategory = cat;
+        const data = db[currentLevel].bunpou;
+        const container = document.getElementById('chapter-container');
+        container.innerHTML = '';
+        
+        if (data.length === 0) {
+            container.innerHTML = "<p style='grid-column: 1 / span 4; font-size:14px;'>Belum ada data materi.</p>";
+            switchScreen('screen-chapter'); return;
+        }
+
+        data.forEach((babObj, index) => {
+            let btn = document.createElement('button');
+            btn.className = 'bab-btn';
+            btn.innerText = `BAB ${babObj.bab}`;
+            btn.onclick = () => openExplanation(index, 0);
+            container.appendChild(btn);
+        });
+        switchScreen('screen-chapter');
+    }
+
+    // -- PENJELASAN BUNPOU --
+    function openExplanation(babIdx, ruleIdx) {
+        currentBabIndex = babIdx; currentRuleIndex = ruleIdx;
+        const babData = db[currentLevel].bunpou[babIdx];
+        const ruleData = babData.rules[ruleIdx];
+        
+        document.getElementById('exp-title').innerText = `BAB ${babData.bab}`;
+        document.getElementById('exp-content').innerHTML = `<strong><span style="color:#ffeb3b;">${ruleData.title}</span></strong><br><br>${ruleData.desc}`;
+        
+        const btnPrev = document.getElementById('btn-prev-rule');
+        const btnNext = document.getElementById('btn-next-rule');
+        btnPrev.classList.toggle('visible', ruleIdx > 0);
+        btnNext.classList.toggle('visible', ruleIdx < babData.rules.length - 1);
+        document.getElementById('exp-indicator').innerText = `${ruleIdx + 1} / ${babData.rules.length}`;
+        
+        document.getElementById('btn-next-bab').style.display = (babIdx < db[currentLevel].bunpou.length - 1) ? 'block' : 'none';
+        switchScreen('screen-explanation');
+    }
+    function navRule(dir) { openExplanation(currentBabIndex, currentRuleIndex + dir); }
+    function nextBabExp() { if(currentBabIndex < db[currentLevel].bunpou.length - 1) openExplanation(currentBabIndex + 1, 0); }
+
+    // -- KUIS --
+    let activeFullData = [];
+    function startMCQ(pool, packetNum, fullDataArray) {
+        currentPacket = packetNum;
+        activeFullData = fullDataArray;
+        activeQuizPool = [...pool].sort(() => Math.random() - 0.5);
+        currentSoalIndex = 0; correctCount = 0;
+        timeRemaining = PENGATURAN.waktu_mcq; 
+        
+        startTimer('mcq-timer');
+        switchScreen('screen-quiz-mcq');
+        renderMCQ();
+    }
+
+    function startQuizBunpou() {
+        // HANYA mengambil soal dari materi/halaman penjelasan yang sedang dilihat saat ini.
+        const currentRule = db[currentLevel].bunpou[currentBabIndex].rules[currentRuleIndex];
+        activeQuizPool = [currentRule]; // Tidak lagi digabung, 1 kuis = 1 soal materi tersebut
+        currentSoalIndex = 0; correctCount = 0;
+        
+        timeRemaining = PENGATURAN.waktu_bunpou;
+        startTimer('mcq-timer');
+        
+        switchScreen('screen-quiz-bunpou');
+        renderBunpou();
+    }
+
+    function renderMCQ() {
+        if(currentSoalIndex >= activeQuizPool.length) { finishQuiz(); return; }
+        isClickable = true;
+        document.getElementById('mcq-soal-ke').innerText = currentSoalIndex + 1;
+        document.getElementById('mcq-total-soal').innerText = activeQuizPool.length;
+        document.getElementById('mcq-feedback-text').innerText = "";
+        
+        const soalTerkini = activeQuizPool[currentSoalIndex];
+        const displayWord = document.getElementById('mcq-display-word');
+        displayWord.innerHTML = soalTerkini.soal;
+
+        // Penyesuaian Ukuran Font untuk Soal Kuis Membaca yang Panjang
+        if(soalTerkini.soal.length > 15) {
+            displayWord.style.fontSize = "18px";
+            displayWord.style.padding = "15px";
+        } else {
+            displayWord.style.fontSize = "32px";
+            displayWord.style.padding = "25px 15px";
+        }
+        
+        let opsi = [soalTerkini.jawaban];
+        if(soalTerkini.pengecoh && soalTerkini.pengecoh.length > 0) {
+            opsi.push(...soalTerkini.pengecoh);
+        } else {
+            let allAnswers = activeFullData.map(d => d.jawaban);
+            let fakes = [];
+            while(fakes.length < 3) {
+                let randA = allAnswers[Math.floor(Math.random() * allAnswers.length)];
+                if(randA !== soalTerkini.jawaban && !fakes.includes(randA)) fakes.push(randA);
+            }
+            opsi.push(...fakes);
+        }
+        opsi.sort(() => Math.random() - 0.5);
+        
+        const box = document.getElementById('mcq-options-box');
+        box.innerHTML = "";
+        
+        opsi.forEach(opt => {
+            let btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => {
+                if(!isClickable) return;
+                isClickable = false;
+                if(opt === soalTerkini.jawaban) { 
+                    btn.classList.add('correct'); correctCount++; 
+                    document.getElementById('mcq-feedback-text').innerHTML = "<span style='color:#4eff54;'>BENAR! (+2)</span>";
+                } else { 
+                    btn.classList.add('wrong'); 
+                    document.getElementById('mcq-feedback-text').innerHTML = "<span style='color:#ff5252;'>SALAH!</span>";
+                    Array.from(box.children).forEach(b => { if(b.innerText === soalTerkini.jawaban) b.classList.add('correct'); });
+                }
+                setTimeout(() => { currentSoalIndex++; renderMCQ(); }, 500);
+            };
+            box.appendChild(btn);
+        });
+    }
+
+    function renderBunpou() {
+        if(currentSoalIndex >= activeQuizPool.length) { finishQuiz(); return; }
+        document.getElementById('bunpou-soal-ke').innerText = currentSoalIndex + 1;
+        document.getElementById('bunpou-total-soal').innerText = activeQuizPool.length;
+        document.getElementById('bunpou-feedback-text').innerText = "";
+        document.getElementById('bunpou-answer-input').disabled = false;
+        document.getElementById('bunpou-submit-btn').disabled = false;
+        
+        const soalTerkini = activeQuizPool[currentSoalIndex];
+        document.getElementById('bunpou-soal-text').innerHTML = soalTerkini.soal;
+        document.getElementById('bunpou-answer-input').value = "";
+        document.getElementById('bunpou-answer-input').focus();
+    }
+
+    function calculateSimilarity(s1, s2) {
+        if (!s1 || !s2) return 0;
+        let track = Array(s2.length + 1).fill(null).map(() => Array(s1.length + 1).fill(null));
+        for (let i = 0; i <= s1.length; i += 1) track[0][i] = i;
+        for (let j = 0; j <= s2.length; j += 1) track[j][0] = j;
+        for (let j = 1; j <= s2.length; j += 1) {
+            for (let i = 1; i <= s1.length; i += 1) {
+                let ind = s1[i - 1] === s2[j - 1] ? 0 : 1;
+                track[j][i] = Math.min(track[j][i - 1] + 1, track[j - 1][i] + 1, track[j - 1][i - 1] + ind);
+            }
+        }
+        let longer = s1.length > s2.length ? s1.length : s2.length;
+        return (longer - track[s2.length][s1.length]) / longer;
+    }
+
+    function checkBunpouAnswer() {
+        const inp = document.getElementById('bunpou-answer-input');
+        const userAns = inp.value.trim().toLowerCase();
+        const kunciJawaban = activeQuizPool[currentSoalIndex].jawaban;
+        const feedback = document.getElementById('bunpou-feedback-text');
+        
+        if(userAns === "") { alert("Isi jawaban dulu!"); return; }
+        
+        inp.disabled = true;
+        document.getElementById('bunpou-submit-btn').disabled = true;
+
+        let cleanUser = userAns.replace(/[。、！？\s]/g, "");
+        let highest = 0;
+        
+        for (let ans of kunciJawaban) {
+            let cleanKey = ans.toLowerCase().replace(/[。、！？\s]/g, "");
+            let sim = calculateSimilarity(cleanUser, cleanKey);
+            if (sim > highest) highest = sim;
+        }
+
+        if(highest >= 0.8) {
+            feedback.innerHTML = `<span style="color:#4eff54;">BENAR! (+5)</span>`;
+            correctCount++;
+        } else {
+            feedback.innerHTML = `<span style="color:#ff5252; font-size:12px;">SALAH! Kunci: ${kunciJawaban.join(' / ')}</span>`;
+        }
+        
+        // Simpan referensi timeout agar bisa dilewati dengan tombol Enter Kedua
+        window.bunpouNextTimeout = setTimeout(() => { 
+            window.bunpouNextTimeout = null;
+            currentSoalIndex++; 
+            renderBunpou(); 
+        }, 2500);
+    }
+    
+    // ======================================================= //
+    // ==== Menambahkan Event Listener Tombol Enter Global === //
+    // ======================================================= //
+    document.addEventListener('keydown', function(e) {
+        const bunpouScreen = document.getElementById('screen-quiz-bunpou');
+        // Pastikan kita sedang berada di screen Kuis Bunpou dan tombol yang ditekan adalah Enter
+        if (bunpouScreen.classList.contains('active') && e.key === 'Enter') {
+            const inp = document.getElementById('bunpou-answer-input');
+            if (!inp.disabled) {
+                // Enter Pertama: Kirim Jawaban
+                checkBunpouAnswer();
+            } else if (window.bunpouNextTimeout) {
+                // Enter Kedua: Jika sedang jeda antar soal (timeout berjalan), langsung lompati jeda tersebut
+                clearTimeout(window.bunpouNextTimeout);
+                window.bunpouNextTimeout = null;
+                currentSoalIndex++;
+                renderBunpou();
+            }
+        }
+    });
+
+    function startTimer(elId) {
+        clearInterval(timerInt);
+        timerInt = setInterval(() => {
+            timeRemaining--;
+            let m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+            let s = (timeRemaining % 60).toString().padStart(2, '0');
+            
+            const timerEl = document.getElementById(elId);
+            if(timerEl) timerEl.innerText = `${m}:${s}`;
+            
+            if(timeRemaining <= 0) finishQuiz();
+        }, 1000);
+    }
+
+    function abortQuiz() { clearInterval(timerInt); switchScreen('screen-packet'); }
+    function abortBunpou() { clearInterval(timerInt); switchScreen('screen-explanation'); }
+
+    function finishQuiz() {
+        clearInterval(timerInt);
+        let pointFactor = (currentCategory === 'bunpou' ? 5 : 2);
+        document.getElementById('result-score').innerText = correctCount * pointFactor;
+        
+        const actions = document.getElementById('result-actions');
+        actions.innerHTML = "";
+        
+        if(currentCategory === 'bunpou') {
+            let b1 = document.createElement('button');
+            b1.innerText = "Kembali ke Penjelasan";
+            b1.onclick = () => switchScreen('screen-explanation');
+            actions.appendChild(b1);
+            
+            // Logika tawarkan kuis pada sub-bab (rule) lain jika masih berada di BAB yang sama
+            if(currentRuleIndex < db[currentLevel].bunpou[currentBabIndex].rules.length - 1) {
+                let b2 = document.createElement('button');
+                b2.innerText = "Lanjut Materi & Kuis Berikutnya";
+                b2.style.background = "rgba(76, 175, 80, 0.5)";
+                b2.onclick = () => openExplanation(currentBabIndex, currentRuleIndex + 1);
+                actions.appendChild(b2);
+            } 
+            // Jika sub-bab sudah habis, tawarkan lanjut ke BAB berikutnya
+            else if(currentBabIndex < db[currentLevel].bunpou.length - 1) {
+                let b3 = document.createElement('button');
+                b3.innerText = "Lanjut BAB Berikutnya";
+                b3.style.background = "rgba(76, 175, 80, 0.5)";
+                b3.onclick = () => openExplanation(currentBabIndex + 1, 0);
+                actions.appendChild(b3);
+            }
+        } else {
+            let b1 = document.createElement('button');
+            b1.innerText = "Menu Paket";
+            b1.onclick = () => switchScreen('screen-packet');
+            actions.appendChild(b1);
+            
+            if(currentPacket === 1 && activeFullData.length > activeQuizPool.length) {
+                let b2 = document.createElement('button');
+                b2.innerText = "Lanjut Paket 2";
+                b2.style.background = "rgba(76, 175, 80, 0.5)";
+                const mid = Math.ceil(activeFullData.length / 2);
+                b2.onclick = () => startMCQ(activeFullData.slice(mid), 2, activeFullData);
+                actions.appendChild(b2);
+            }
+        }
+        switchScreen('screen-result');
+    }
+</script>
+</body>
+</html>
